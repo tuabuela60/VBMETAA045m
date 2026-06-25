@@ -1,25 +1,37 @@
-name: Crear vbmeta
+name: Parchear vbmeta original
 
 on:
   workflow_dispatch:
 
 jobs:
-  build:
+  patch:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Descargar avbtool
-        run: |
-          git clone https://android.googlesource.com/platform/external/avb
+      - name: Descargar repo
+        uses: actions/checkout@v4
 
-      - name: Crear vbmeta
+      - name: Parchear vbmeta original
         run: |
-          python3 avb/avbtool.py make_vbmeta_image \
-            --flags 2 \
-            --padding_size 4096 \
-            --output vbmeta_disabled.img
+          python3 - <<'PY'
+          from pathlib import Path
 
-      - name: Subir vbmeta
+          p = Path("vbmeta.img")
+          data = bytearray(p.read_bytes())
+
+          if data[0:4] != b"AVB0":
+              raise SystemExit("ERROR: Este archivo no parece ser vbmeta AVB0")
+
+          # Offset 120 = flags en vbmeta header.
+          # 2 = disable verification.
+          # 3 = disable verification + disable verity.
+          data[120:124] = (3).to_bytes(4, "big")
+
+          Path("vbmeta_disabled.img").write_bytes(data)
+          print("vbmeta_disabled.img creado correctamente")
+          PY
+
+      - name: Subir vbmeta parcheado
         uses: actions/upload-artifact@v4
         with:
           name: vbmeta_disabled
