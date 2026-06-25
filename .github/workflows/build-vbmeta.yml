@@ -1,0 +1,26 @@
+name: Crear vbmeta
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar avbtool
+        run: |
+          git clone https://android.googlesource.com/platform/external/avb
+
+      - name: Crear vbmeta
+        run: |
+          python3 avb/avbtool.py make_vbmeta_image \
+            --flags 2 \
+            --padding_size 4096 \
+            --output vbmeta_disabled.img
+
+      - name: Subir vbmeta
+        uses: actions/upload-artifact@v4
+        with:
+          name: vbmeta_disabled
+          path: vbmeta_disabled.img
